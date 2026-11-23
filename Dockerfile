@@ -7,6 +7,8 @@ FROM ${BASE_IMAGE_NAME}:${BASE_IMAGE_TAG} AS deps
 RUN npm install -g pnpm@11.20.0
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm fetch 가 patchedDependencies 의 패치 파일을 읽는다 — 없으면 ERR_PNPM_PATCH_NOT_FOUND 로 실패한다
+COPY patches ./patches
 RUN pnpm fetch
 
 FROM deps AS build

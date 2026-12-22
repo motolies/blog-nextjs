@@ -2,8 +2,8 @@
  * lucide 전체 아이콘 카탈로그 — 피커의 "전체·카테고리·태그 검색"을 위한 순수 계층.
  *
  * 원천은 `scripts/gen-lucide-meta.mjs` 가 lucide 저장소(설치 버전과 같은 tag)에서 만든
- * `lucideMeta.json` 이다. 아이콘 **코드**는 여기 없다 — 이름·태그·카테고리뿐이라 1,702개를 담아도
- * 220KB 남짓이고, 그마저 `loadLucideMeta()` 로 피커가 열릴 때만 지연 로드한다. 실제 SVG 는
+ * `lucideMeta.json` 이다. 아이콘 **코드**는 여기 없다 — 이름·태그·카테고리뿐이라 2,199개를 담아도
+ * 500KB(gzip 80KB) 남짓이고, 그마저 `loadLucideMeta()` 로 피커가 열릴 때만 지연 로드한다. 실제 SVG 는
  * `lazyLinkIcon.tsx` 가 이름 하나당 청크 하나로 가져온다.
  *
  * React·lucide 무의존이라 node 환경 vitest 로 단위 테스트가 된다(`linkTree.ts` 와 같은 규약).
@@ -27,7 +27,7 @@ export interface LucideMeta {
   readonly version: string;
   /** slug → 영문 제목. */
   readonly categories: Readonly<Record<string, string>>;
-  /** 브랜드 아이콘 등 `@deprecated` 로 표시된 kebab 이름 — 피커에 노출하지 않는다. */
+  /** `@deprecated` 로 표시된 kebab 이름 — 피커에 노출하지 않는다. */
   readonly deprecated: readonly string[];
   /** kebab 이름 → 메타. 키가 곧 정식 아이콘 목록이다. */
   readonly icons: Readonly<Record<string, LucideMetaIcon>>;
@@ -54,17 +54,18 @@ export interface LucideCatalog {
   readonly version: string;
   /** deprecated 를 뺀 정식 아이콘, key 기준 알파벳순. */
   readonly entries: readonly LucideCatalogEntry[];
-  /** `brands` 를 뺀 카테고리, 한글 제목 가나다순. */
+  /** 한글 제목 가나다순. */
   readonly categories: readonly LucideCategory[];
 }
 
 /**
- * 카테고리 한글 제목. lucide 의 42개(brands 제외)를 손으로 옮겼다 — 피커의 나머지 UI 가 전부
+ * 카테고리 한글 제목. lucide 의 45개를 손으로 옮겼다 — 피커의 나머지 UI 가 전부
  * 한글이라 여기만 영문이면 이질적이다. lucide 가 카테고리를 추가하면 테스트가 누락을 알린다.
  */
 export const CATEGORY_TITLE_KO: Readonly<Record<string, string>> = {
   accessibility: '접근성',
   account: '계정 · 접근',
+  ai: 'AI',
   animals: '동물',
   arrows: '화살표',
   buildings: '건물',
@@ -75,6 +76,7 @@ export const CATEGORY_TITLE_KO: Readonly<Record<string, string>> = {
   design: '디자인',
   development: '코딩 · 개발',
   devices: '기기',
+  education: '교육',
   emoji: '이모지',
   files: '파일',
   finance: '금융',
@@ -82,6 +84,8 @@ export const CATEGORY_TITLE_KO: Readonly<Record<string, string>> = {
   gaming: '게임',
   home: '홈',
   layout: '레이아웃',
+  'letters-digits': '글자 · 숫자',
+  logistics: '물류',
   mail: '메일',
   math: '수학',
   medical: '의료',
@@ -92,7 +96,6 @@ export const CATEGORY_TITLE_KO: Readonly<Record<string, string>> = {
   people: '사람',
   photography: '사진',
   science: '과학',
-  seasons: '계절',
   security: '보안',
   shapes: '도형',
   shopping: '쇼핑',
@@ -107,15 +110,12 @@ export const CATEGORY_TITLE_KO: Readonly<Record<string, string>> = {
   weather: '날씨',
 };
 
-/** 브랜드 아이콘 카테고리 — deprecated 를 빼면 4개만 남아 칩으로 둘 가치가 없다(아이콘 자체는 다른 카테고리·전체에 나온다). */
-const EXCLUDED_CATEGORY = 'brands';
-
 /** 검색어·이름 정규화 — 소문자화 후 공백·하이픈·언더스코어 제거. `arrow-right`·`arrow right`·`ArrowRight` 가 같아진다. */
 export function normalizeQuery(text: string): string {
   return text.toLowerCase().replace(/[\s\-_]+/g, '');
 }
 
-/** JSON 메타를 피커가 쓰는 카탈로그로 바꾼다. deprecated 아이콘과 brands 카테고리는 여기서 빠진다. */
+/** JSON 메타를 피커가 쓰는 카탈로그로 바꾼다. deprecated 아이콘은 여기서 빠진다. */
 export function buildCatalog(meta: LucideMeta): LucideCatalog {
   const deprecated = new Set(meta.deprecated);
   const entries: LucideCatalogEntry[] = Object.keys(meta.icons)
@@ -137,7 +137,7 @@ export function buildCatalog(meta: LucideMeta): LucideCatalog {
     for (const slug of entry.categories) counts.set(slug, (counts.get(slug) ?? 0) + 1);
   }
   const categories: LucideCategory[] = Object.entries(meta.categories)
-    .filter(([slug]) => slug !== EXCLUDED_CATEGORY && (counts.get(slug) ?? 0) > 0)
+    .filter(([slug]) => (counts.get(slug) ?? 0) > 0)
     .map(([slug, englishTitle]) => ({
       slug,
       title: CATEGORY_TITLE_KO[slug] ?? englishTitle,
@@ -181,6 +181,20 @@ export function searchCatalog(
   // 같은 등급 안에서는 원래(알파벳) 순서를 유지한다 — Array.prototype.sort 는 안정 정렬이다.
   ranked.sort((a, b) => a.rank - b.rank);
   return ranked.map((item) => item.entry);
+}
+
+/**
+ * 주어진 이름의 아이콘을 뺀다 — 정식 이름뿐 아니라 별칭도 본다. lucide 가 아이콘 이름을 바꾸면 저장값으로
+ * 쓰는 옛 이름(예: `TriangleAlert`)은 별칭이 되므로, 정식 이름만 비교하면 같은 그림이 두 번 나온다.
+ */
+export function excludeByName(
+  entries: readonly LucideCatalogEntry[],
+  names: ReadonlySet<string>,
+): readonly LucideCatalogEntry[] {
+  return entries.filter(
+    (entry) =>
+      !names.has(entry.name) && !entry.aliases.some((alias) => names.has(toPascalCase(alias))),
+  );
 }
 
 /** 메타 JSON 지연 로드 — 피커가 열릴 때만. 별도 청크라 관리 화면 초기 번들에도 실리지 않는다. */

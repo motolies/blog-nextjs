@@ -643,6 +643,7 @@ export default function CKEditorWrapper({
   const [editorInstance, setEditorInstance] = useState<any>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const onSaveShortcutRef = useRef(onSaveShortcut);
+  const runtimeErrorNotifiedRef = useRef(false);
   const [editorConfig] = useState(() =>
     createEditorConfig({
       defaultData: initialData,
@@ -738,6 +739,7 @@ export default function CKEditorWrapper({
           const nextData = defaultData ?? '';
           const editorData = toEditorData(nextData);
           setInitError(null);
+          runtimeErrorNotifiedRef.current = false;
           setEditorInstance(editor);
           if (editorData !== editor.getData()) {
             editor.setData(editorData);
@@ -755,6 +757,16 @@ export default function CKEditorWrapper({
           if (details?.phase === 'initialization') {
             setInitError(
               '지원되지 않는 CKEditor 설정 충돌이 발생했습니다. 페이지를 새로고침한 뒤 다시 시도해주세요.',
+            );
+            return;
+          }
+          // v49 부터 오류가 난 에디터를 자동으로 다시 만들어 주지 않는다(Watchdog 제거). 상태가 어긋난 채
+          // 계속 편집하지 않도록 알린다. 같은 원인으로 연달아 발생할 수 있어 한 번만 띄운다.
+          if (!runtimeErrorNotifiedRef.current) {
+            runtimeErrorNotifiedRef.current = true;
+            showToast(
+              '에디터에서 오류가 발생했습니다. 내용을 저장한 뒤 페이지를 새로고침해주세요.',
+              'error',
             );
           }
         }}

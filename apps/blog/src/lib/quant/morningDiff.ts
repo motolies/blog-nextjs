@@ -56,9 +56,7 @@ export function morningDiffCounts(rows: readonly MorningDiffRow[]): Record<PickA
 
 /** 켜진 트리거 목록 — 라벨 조립은 화면이 한다. 트리거가 없거나 모양이 다르면 빈 목록. */
 export type ActiveTrigger =
-  | { kind: 'gap'; codes: string[] }
-  | { kind: 'sector'; codes: string[] }
-  | { kind: 'caution' };
+  { kind: 'gap'; codes: string[] } | { kind: 'sector'; codes: string[] } | { kind: 'caution' };
 
 export function activeTriggers(triggers: MorningTriggers | null | undefined): ActiveTrigger[] {
   if (!triggers || typeof triggers !== 'object') return [];

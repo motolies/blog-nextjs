@@ -35,7 +35,7 @@ export function startMockDownstream(): void {
   const server = setupServer(...handlers);
   server.listen({
     // 목이 없는 요청은 그냥 통과시킨다 — 점진적으로 핸들러를 늘릴 수 있다.
-    onUnhandledRequest: 'bypass',
+    onUnhandledFrame: 'bypass',
   });
 
   store.__hvyMswServer = server;

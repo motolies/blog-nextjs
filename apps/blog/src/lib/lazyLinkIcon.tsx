@@ -11,7 +11,7 @@ import { toLucideKebab } from './lucideName';
  * JS 0), 클라이언트 컴포넌트 SSR 에서는 폴백 뒤 스트리밍으로 교체된다 — `next/dynamic` 도
  * 내부적으로 같은 조합이다.
  *
- * `dynamicIconImports` 맵(1,950 엔트리) 자체도 `import()` 로 늦춘다. 그래야 큐레이션 아이콘만
+ * `dynamicIconImports` 맵(2,524 엔트리) 자체도 `import()` 로 늦춘다. 그래야 큐레이션 아이콘만
  * 쓰는 공개 홈은 바이트 하나 늘지 않는다. `lucide-react/dynamic` 이 아니라
  * `lucide-react/dynamicIconImports` 를 쓰는 이유는 전자가 `"use client"` 인 DynamicIcon 도
  * 함께 재export 해 RSC 경계를 건드리기 때문이다.

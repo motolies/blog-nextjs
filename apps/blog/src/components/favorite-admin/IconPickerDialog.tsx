@@ -5,6 +5,7 @@ import { Ban } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { filterIconGroups, LINK_ICON_NAMES, resolveLinkIcon } from '@/lib/linkIcons';
 import {
+  excludeByName,
   type LucideCatalog,
   type LucideCatalogEntry,
   loadLucideCatalog,
@@ -24,7 +25,7 @@ const PAGE_SIZE = 96;
 const CURATED_NAMES = new Set(LINK_ICON_NAMES);
 
 /**
- * 아이콘 선택 모달 — lucide 전체(1,700여 개)를 카테고리·태그로 찾는다.
+ * 아이콘 선택 모달 — lucide 전체(2,100여 개)를 카테고리·태그로 찾는다.
  *
  * 이 화면이 존재하는 이유는 **사용자가 어떤 아이콘이 있는지 모르기 때문**이다. 그래서 세 가지를
  * 지킨다: (1) 검색어를 지워 전체 목록으로 돌아올 수 있어야 하고(clearable), (2) 검색은 영어
@@ -97,9 +98,7 @@ export default function IconPickerDialog({
   const catalogEntries = useMemo<readonly LucideCatalogEntry[]>(() => {
     if (!catalog || scope === SCOPE_CURATED) return [];
     const results = searchCatalog(catalog, query, scope === SCOPE_ALL ? null : scope);
-    return scope === SCOPE_ALL
-      ? results.filter((entry) => !CURATED_NAMES.has(entry.name))
-      : results;
+    return scope === SCOPE_ALL ? excludeByName(results, CURATED_NAMES) : results;
   }, [catalog, scope, query]);
 
   const visibleEntries = catalogEntries.slice(0, visibleCount);

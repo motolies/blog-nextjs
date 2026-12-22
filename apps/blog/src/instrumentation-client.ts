@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
+import { SENTRY_DATA_COLLECTION } from '@/lib/sentryDataCollection';
 import { tagTraceId } from '@/lib/sentryEvent';
 import { isProductionBuild, makeNoopTransport } from '@/lib/sentryTransport';
 
@@ -29,7 +30,8 @@ Sentry.init({
   environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV,
   // release 는 withSentryConfig 의 release.name(=VERSION)이 빌드 시 번들에 주입한다
   tracePropagationTargets: [],
-  sendDefaultPii: false,
+  // IP·쿠키·본문을 이벤트에 싣지 않는다 — SDK 기본값은 수집이라 반드시 넘긴다
+  dataCollection: SENTRY_DATA_COLLECTION,
   maxBreadcrumbs: 50,
   // trace_id 를 태그로 복사 — GlitchTip 에서 BFF 이벤트·백엔드 tb_system_log 와 같은 traceId 로 검색된다
   beforeSend: tagTraceId,

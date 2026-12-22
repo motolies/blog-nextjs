@@ -34,17 +34,17 @@ Turbopack은 번들링만 Rust로 수행할 뿐 앱 코드는 여전히 Node.js�
 
 <img src="./image/debug.png" alt="IntelliJ npm Run/Debug Configuration 설정 화면" width="800" />
 
-| 필드 | 값 |
-|---|---|
-| Name | `dev` |
-| package.json | `blog-nextjs/package.json` 선택 |
-| Command | `run` |
-| Scripts | `dev` |
-| Arguments | 비움 |
-| Node runtime | 기본값 (Project node) |
-| Node options | **비움** |
-| Package manager | 기본값 |
-| Environment | 비움 |
+| 필드            | 값                              |
+| --------------- | ------------------------------- |
+| Name            | `dev`                           |
+| package.json    | `blog-nextjs/package.json` 선택 |
+| Command         | `run`                           |
+| Scripts         | `dev`                           |
+| Arguments       | 비움                            |
+| Node runtime    | 기본값 (Project node)           |
+| Node options    | **비움**                        |
+| Package manager | 기본값                          |
+| Environment     | 비움                            |
 
 **Debug(벌레 아이콘)** 로 실행하면 IntelliJ가 서버 프로세스에 자동으로 attach한다. 서버 컴포넌트, Route Handler 등 서버 코드에 브레이크포인트를 걸면 바로 동작한다.
 
@@ -70,8 +70,8 @@ Turbopack이 소스맵을 자동 제공하므로 추가 설정은 필요 없다.
 
 ## 트러블슈팅
 
-| 증상 | 원인 / 해결 |
-|---|---|
-| 서버 코드 브레이크포인트가 안 잡힘 | dev 스크립트가 `NODE_OPTIONS`를 덮어쓰는지 확인. `next dev --inspect` 형태여야 한다. |
+| 증상                                | 원인 / 해결                                                                                                                                                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 서버 코드 브레이크포인트가 안 잡힘  | dev 스크립트가 `NODE_OPTIONS`를 덮어쓰는지 확인. `next dev --inspect` 형태여야 한다.                                                                                                                       |
 | Attach 시 연결은 되는데 멈추지 않음 | 잘못된 포트에 붙은 경우. `Debugger port:`에 출력된 포트로 붙었는지 확인한다. `curl http://127.0.0.1:9229/json`으로 attach 대상이 `next/dist/server/lib/start-server.js`(서버 프로세스)인지 확인할 수 있다. |
-| 포트가 9229가 아님 | 9229가 이미 사용 중이면 다른 포트로 밀릴 수 있다. 항상 기동 로그의 `Debugger port:` 값을 따른다. |
+| 포트가 9229가 아님                  | 9229가 이미 사용 중이면 다른 포트로 밀릴 수 있다. 항상 기동 로그의 `Debugger port:` 값을 따른다.                                                                                                           |

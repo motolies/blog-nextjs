@@ -43,8 +43,7 @@ type AlertFn = (options: AlertOptions) => Promise<void>;
  * (한때 그랬듯) 알림형에도 취소 버튼이 딸려 나온다.
  */
 type Request =
-  | ({ readonly kind: 'confirm' } & ConfirmOptions)
-  | ({ readonly kind: 'alert' } & AlertOptions);
+  ({ readonly kind: 'confirm' } & ConfirmOptions) | ({ readonly kind: 'alert' } & AlertOptions);
 
 const ConfirmContext = createContext<ConfirmFn | null>(null);
 const AlertContext = createContext<AlertFn | null>(null);

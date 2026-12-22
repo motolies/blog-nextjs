@@ -1,4 +1,4 @@
-import { withSentryConfig } from '@sentry/nextjs';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 // process.env.BLOG_URL_DEV ||= 'http://localhost:9090';
@@ -61,6 +61,7 @@ export default withSentryConfig(nextConfig, {
     // SDK 기본 삭제 패턴은 .next/static/** 한정이라 서버 .map(Turbopack 기본 산출물)이 standalone 에 그대로 실린다.
     // runAfterProductionCompile 은 standalone 복사 전에 실행되므로 여기서 지우면 공개 Docker 이미지에서 빠진다.
     // GlitchTip 심볼화는 업로드가 먼저 끝난 뒤라 영향 없다.
+    // SDK 11 이 권하는 sourcemaps.delete 는 서버 .map 을 남기므로 바꾸지 않는다(이 두 옵션은 12 에서 제거 예정).
     filesToDeleteAfterUpload: ['.next/static/**/*.map', '.next/server/**/*.map'],
   },
   silent: true,

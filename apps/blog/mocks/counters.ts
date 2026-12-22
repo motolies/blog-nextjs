@@ -5,15 +5,7 @@
  * globalThis 보관 이유: HMR 로 모듈 그래프가 갈라지면 카운터가 분리되는 것을 방지. 조회는 /api/dev/mock-stats.
  */
 export type CounterKey =
-  | 'auth'
-  | 'post'
-  | 'search'
-  | 'category'
-  | 'tag'
-  | 'series'
-  | 'stock'
-  | 'advisor'
-  | 'stats';
+  'auth' | 'post' | 'search' | 'category' | 'tag' | 'series' | 'stock' | 'advisor' | 'stats';
 
 type CounterGlobal = typeof globalThis & {
   __hvyMockCounters?: Record<CounterKey, number>;

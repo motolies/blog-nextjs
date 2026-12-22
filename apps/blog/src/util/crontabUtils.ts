@@ -200,7 +200,8 @@ export const calculateNextRuns = (
   timezone: string = 'Asia/Seoul',
 ): { runs: string[]; error: string | null } => {
   try {
-    const cron = new Cron(expression, { timezone });
+    // sloppyRanges: Spring 이 허용하는 `0/5`(시작/간격) 표기를 croner 10 부터 기본 거부해서 켠다.
+    const cron = new Cron(expression, { timezone, sloppyRanges: true });
     const runs = cron.nextRuns(runCount).map((date) => format(date, 'yyyy-MM-dd HH:mm:ss'));
     return {
       runs,

@@ -24,3 +24,26 @@ test('Cron run calculator returns runs for valid expressions and errors for inva
   assert.equal(invalid.runs.length, 0);
   assert.ok(invalid.error);
 });
+
+test('Cron run calculator accepts Spring start/step notation', () => {
+  const { runs, error } = calculateNextRuns('0 5/15 * * * *', 4);
+
+  assert.equal(error, null);
+  assert.deepEqual(runs.map((value) => value.slice(14)).sort(), [
+    '05:00',
+    '20:00',
+    '35:00',
+    '50:00',
+  ]);
+});
+
+test('Cron run calculator treats ? as an unrestricted day field', () => {
+  assert.deepEqual(calculateNextRuns('0 0 9 1 * ?', 3), calculateNextRuns('0 0 9 1 * *', 3));
+  assert.deepEqual(calculateNextRuns('0 0 9 ? * 1-5', 3), calculateNextRuns('0 0 9 * * 1-5', 3));
+});
+
+test('Cron run calculator returns only the last weekday of the month for nL', () => {
+  const { runs } = calculateNextRuns('0 0 * * 5L', 3);
+
+  assert.equal(new Set(runs.map((value) => value.slice(0, 7))).size, 3);
+});

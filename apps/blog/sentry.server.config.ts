@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
+import { SENTRY_DATA_COLLECTION } from './src/lib/sentryDataCollection';
 import { tagTraceId } from './src/lib/sentryEvent';
 import { isProductionBuild, makeNoopTransport } from './src/lib/sentryTransport';
 
@@ -23,8 +24,8 @@ Sentry.init({
   environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV,
   // release 는 withSentryConfig 의 release.name(=VERSION)이 빌드 시 번들에 주입한다
   tracePropagationTargets: [],
-  // 기본값도 false 지만 명시 — IP/쿠키를 이벤트에 싣지 않는다
-  sendDefaultPii: false,
+  // IP·쿠키·본문을 이벤트에 싣지 않는다 — SDK 기본값은 수집이라 반드시 넘긴다
+  dataCollection: SENTRY_DATA_COLLECTION,
   maxBreadcrumbs: 50,
   // BFF 가 Bearer 토큰·쿠키를 다루므로 요청 헤더에서 민감값을 한 번 더 걷어낸 뒤,
   // trace_id 를 태그로 복사해 GlitchTip 에서 백엔드 tb_system_log.trace_id 로 검색되게 한다

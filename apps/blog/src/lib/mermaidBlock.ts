@@ -20,8 +20,7 @@ export const MERMAID_FONT_FAMILY = '"JetBrains Mono", "D2Coding", monospace';
 export const MIN_READABLE_SCALE = 0.7;
 
 export type FitMode =
-  | { readonly mode: 'fit' }
-  | { readonly mode: 'scroll'; readonly width: number };
+  { readonly mode: 'fit' } | { readonly mode: 'scroll'; readonly width: number };
 
 /**
  * 본문 폭과 SVG 원래 폭(viewBox)으로 표시 방식을 고른다.

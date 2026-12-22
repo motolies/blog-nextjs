@@ -5,18 +5,19 @@
  *  1. **큐레이션 85개**(아래 `LINK_ICON_GROUPS`): named import 로 정적 번들에 들어간다. 공개 홈이
  *     실제로 쓰는 아이콘은 여기 있으므로 홈 번들은 gzip 몇 KB 로 끝난다. 한글 keywords 가 붙어 있어
  *     "어떤 아이콘이 있는지 모르는 사람"도 배포·차트·로그 같은 말로 찾는다.
- *  2. **그 외 lucide 전체(1,700여 개)**: 피커가 `lucideMeta.json` 으로 목록을 보여주고, 렌더는
+ *  2. **그 외 lucide 전체(2,100여 개)**: 피커가 `lucideMeta.json` 으로 목록을 보여주고, 렌더는
  *     `lazyLinkIcon.tsx` 가 이름 하나당 청크 하나를 지연 로드한다. 큐레이션에 없는 이름이 실제로
  *     화면에 나올 때만 그 아이콘의 청크(~0.5KB)가 내려온다.
  *
- * `import * as icons from 'lucide-react'` 는 여전히 금지다 — 그 한 줄이 1,702개 전부를 번들에
+ * `import * as icons from 'lucide-react'` 는 여전히 금지다 — 그 한 줄이 2,199개 전부를 번들에
  * 싣는다(레포 전체에 그런 import 는 한 건도 없다). 전체 목록은 이름만 담은 JSON 으로, 코드는
  * per-icon 동적 import 로만 가져온다. **큐레이션이 곧 공개 홈의 성능 최적화다.**
  *
- * ⚠️ 브랜드 아이콘(Github/Gitlab/Slack/Figma 등 18종)은 넣지 않는다 — lucide 0.576.0 에서 전부
- *    `@deprecated Brand icons ... due to be removed` 다. 여기(정적 import)에 넣으면 메이저 업그레이드
- *    때 컴파일이 깨진다. 피커도 이들을 숨긴다. DB 에 이미 있는 값은 지연 경로로 렌더되다가 lucide 가
- *    제거하면 조용히 Link2 폴백이 된다. GitHub 링크에는 GitBranch/FolderGit2 를 쓴다.
+ * ⚠️ 브랜드 아이콘(Github/Gitlab/Slack/Figma 등 18종)은 lucide 1.0 에서 제거됐다. DB 에 남아 있는
+ *    값은 Link2 폴백으로 렌더된다. GitHub 링크에는 GitBranch/FolderGit2 를 쓴다.
+ *
+ * `TriangleAlert`·`CircleAlert`·`ShieldAlert`·`Link2` 는 1.x 에서 정식 이름이 바뀌어 별칭으로 남은
+ * 이름이다. DB 저장값이므로 새 이름으로 고치지 않는다.
  *
  * 아이콘을 추가할 때는 keywords 에 **한글 검색어**를 꼭 넣는다. 영어 이름·태그 검색은 전체 목록이
  * 이미 해 주므로, 이 목록의 존재 이유는 한글로 찾히는 것뿐이다.

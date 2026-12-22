@@ -15,11 +15,11 @@
   페이지 상단의 트리 검색바도 함께 제거됐다.
 - **사용처**: `components/master-code/MasterCodePage.tsx`, `pages/admin/categories.tsx`
 - **현재**: 위 권고대로 앱 계층에 재구현했다 — `lib/treeSearch.ts`(순수 필터·매칭 분할, 단위 테스트 있음)
-  + `hooks/useTreeSearch.ts`(검색어·펼침 상태) + `components/common/tree/`(검색바·글자 강조).
-  앱이 `nodes` 를 필터링해 `TreeGrid` 에 넘긴다.
-  구 구현과 다른 점 둘: 하이라이트가 행 배경이 아니라 **일치 글자만** 칠하고(`bg-dl-warning-bg` —
-  구 `bg-yellow-500/8` 은 이제 verify-tokens 에 걸린다), 항상-펼침 대신 **검색 중에만** 결과 경로를
-  펼친다(사용자가 접어 둔 상태는 검색어를 지우면 그대로 돌아온다).
+  - `hooks/useTreeSearch.ts`(검색어·펼침 상태) + `components/common/tree/`(검색바·글자 강조).
+    앱이 `nodes` 를 필터링해 `TreeGrid` 에 넘긴다.
+    구 구현과 다른 점 둘: 하이라이트가 행 배경이 아니라 **일치 글자만** 칠하고(`bg-dl-warning-bg` —
+    구 `bg-yellow-500/8` 은 이제 verify-tokens 에 걸린다), 항상-펼침 대신 **검색 중에만** 결과 경로를
+    펼친다(사용자가 접어 둔 상태는 검색어를 지우면 그대로 돌아온다).
 
 ## 2. 트리 3상태 체크박스
 
@@ -69,15 +69,15 @@
 `lib/gridSearch.ts`·`hooks/useServerGrid.ts`·`hooks/useClientGrid.ts`·
 `components/common/grid/` 로 재구성됐다.
 
-| 제거된 prop | 비고 |
-|---|---|
-| `density` | 밀도는 dl-scale 테마 축이 가져갔다 (DataGrid `density` prop 은 별개로 존재) |
-| `mobileCardView` + 컬럼의 `mobilePrimary`/`mobileHidden`/`mobileLabel` | 모바일 카드 뷰 — admin 은 데스크톱 중심이라 승계 안 함 |
-| `enableColumnReorder` | 컬럼 순서는 ColumnSettingsDialog 가 가져갔다 |
-| `renderToolbar` | GridToolbar 조립(`GridPagingBar`)로 대체 |
-| `headerAlign`/`footerAlign` | ColumnDef 에 없음 — `align` 하나로 통일 |
-| `getRowId(row, index)` 의 index 인자·`JSON.stringify` 폴백 | 전 페이지가 `String(row.id)` 명시 |
-| `summaryRow` (표 밖 칩 목록) | DataGrid 네이티브 `footer={{cells}}` sticky 합계행으로 **대체** — 시각 변화 있음 |
+| 제거된 prop                                                            | 비고                                                                             |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `density`                                                              | 밀도는 dl-scale 테마 축이 가져갔다 (DataGrid `density` prop 은 별개로 존재)      |
+| `mobileCardView` + 컬럼의 `mobilePrimary`/`mobileHidden`/`mobileLabel` | 모바일 카드 뷰 — admin 은 데스크톱 중심이라 승계 안 함                           |
+| `enableColumnReorder`                                                  | 컬럼 순서는 ColumnSettingsDialog 가 가져갔다                                     |
+| `renderToolbar`                                                        | GridToolbar 조립(`GridPagingBar`)로 대체                                         |
+| `headerAlign`/`footerAlign`                                            | ColumnDef 에 없음 — `align` 하나로 통일                                          |
+| `getRowId(row, index)` 의 index 인자·`JSON.stringify` 폴백             | 전 페이지가 `String(row.id)` 명시                                                |
+| `summaryRow` (표 밖 칩 목록)                                           | DataGrid 네이티브 `footer={{cells}}` sticky 합계행으로 **대체** — 시각 변화 있음 |
 
 ## 8. admin 전용 shadcn 팔레트 재정의
 
@@ -113,10 +113,10 @@
 
 - **제거**: 관리자 화면 2개와 그 전용 코드.
 
-  | 화면 | 내용 |
-  |---|---|
-  | `/admin/stats` | 요약 카드 5종(총 포스트·총 조회수·오늘 조회수·카테고리·태그), 일별 조회수 추이(line), 카테고리 분포(pie), 태그 분포 Top 20(bar), 인기 포스트 Top 10 표 |
-  | `/admin/sprint` | 연도별 스프린트 스토리포인트 차트, 작업자×스프린트 집계표, 이슈 드릴다운 목록 |
+  | 화면            | 내용                                                                                                                                                   |
+  | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `/admin/stats`  | 요약 카드 5종(총 포스트·총 조회수·오늘 조회수·카테고리·태그), 일별 조회수 추이(line), 카테고리 분포(pie), 태그 분포 Top 20(bar), 인기 포스트 Top 10 표 |
+  | `/admin/sprint` | 연도별 스프린트 스토리포인트 차트, 작업자×스프린트 집계표, 이슈 드릴다운 목록                                                                          |
 
 - **함께 삭제된 것**: `service/statsService.ts` · `service/sprintService.ts` ·
   `types/stats.ts` · `types/sprint.ts` · `package.json` 의 `echarts`·`echarts-for-react`
@@ -137,13 +137,13 @@
 > `/admin/stats` 를 되살리는 대신 **대시보드 자체를 개편**해 그 자리를 대신하게 했다.
 > 위에 적힌 실패 원인을 각각 이렇게 막았다:
 >
-> | 지난번 실패 | 이번 대응 |
-> |---|---|
-> | `StatCard` 자체 구현 | `@hvy/ui` `StatTile` 사용 |
-> | raw `<table>` | `@hvy/ui` `Table` 사용 |
-> | Tailwind 기본 팔레트(`bg-sky-500`·`text-white`) | 색은 `global.css` 의 `--admin-chart-*` 에만 두고 tsx 는 `var()` 문자열로만 소비 |
-> | 다크 대비 1.1:1 | 라이트/다크 팔레트를 따로 선언하고 실측 대비율을 토큰 주석에 기록 |
-> | echarts 재설치 | **설치하지 않음.** 인라인 SVG 미니킷(`components/common/chart/`)으로 대체 — 테마 전환이 CSS 캐스케이드로 처리돼 배선이 필요 없다 |
+> | 지난번 실패                                     | 이번 대응                                                                                                                        |
+> | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+> | `StatCard` 자체 구현                            | `@hvy/ui` `StatTile` 사용                                                                                                        |
+> | raw `<table>`                                   | `@hvy/ui` `Table` 사용                                                                                                           |
+> | Tailwind 기본 팔레트(`bg-sky-500`·`text-white`) | 색은 `global.css` 의 `--admin-chart-*` 에만 두고 tsx 는 `var()` 문자열로만 소비                                                  |
+> | 다크 대비 1.1:1                                 | 라이트/다크 팔레트를 따로 선언하고 실측 대비율을 토큰 주석에 기록                                                                |
+> | echarts 재설치                                  | **설치하지 않음.** 인라인 SVG 미니킷(`components/common/chart/`)으로 대체 — 테마 전환이 CSS 캐스케이드로 처리돼 배선이 필요 없다 |
 >
 > 백엔드도 `/overview` 단일 엔드포인트를 `/summary` `/traffic` `/health` `/pipeline` 넷으로 나눴고
 > (갱신 주기·비용·실패 격리가 다르다), 죽어 있던 `tb_post.view_count` 계측을 beacon 으로 되살렸다.
@@ -201,11 +201,11 @@
 남겼다 — 파일 통째 제외가 어떻게 되는지는 이 프로젝트가 이미 겪었다(apps/blog 제외 →
 유출 255건 축적). 예외는 셋뿐이다:
 
-| 유형 | 위치 | 사유 |
-|---|---|---|
-| dl 토큰이 도달 못 하는 픽셀 | `PostComponent` 이미지 팝업 배경, `mermaid` 샘플 코드의 style 지시문 | `window.open` 별도 document · mermaid 가 그리는 SVG |
-| 기능이 색을 규정 | `barcode` 흑백 2곳 | 바코드·QR 스캐너 인식 요건 |
-| 색 문자열이지만 지정이 아니라 판별 | `PostComponent` 의 IDE 테마 코드블록 감지 4곳 | CKEditor 산출물 `rgb(…)` 비교문 |
+| 유형                               | 위치                                                                 | 사유                                                |
+| ---------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
+| dl 토큰이 도달 못 하는 픽셀        | `PostComponent` 이미지 팝업 배경, `mermaid` 샘플 코드의 style 지시문 | `window.open` 별도 document · mermaid 가 그리는 SVG |
+| 기능이 색을 규정                   | `barcode` 흑백 2곳                                                   | 바코드·QR 스캐너 인식 요건                          |
+| 색 문자열이지만 지정이 아니라 판별 | `PostComponent` 의 IDE 테마 코드블록 감지 4곳                        | CKEditor 산출물 `rgb(…)` 비교문                     |
 
 ### 승격한 것
 

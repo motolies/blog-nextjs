@@ -39,8 +39,7 @@ import { formatUtcToLocal } from '@/util/dateTimeUtil';
 const RECENT_WINDOW_MS = 24 * 3600 * 1000;
 
 export type ActiveRow =
-  | { module: 'STOCK'; run: CollectRunResponse }
-  | { module: 'ADVISOR'; run: AdvisorRunResponse };
+  { module: 'STOCK'; run: CollectRunResponse } | { module: 'ADVISOR'; run: AdvisorRunResponse };
 
 /**
  * RUNNING 전부 + 24시간 안에 끝난 FAILED/PARTIAL/CANCELED. 시작 시각 DESC.

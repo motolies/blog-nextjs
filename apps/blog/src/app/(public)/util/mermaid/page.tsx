@@ -15,11 +15,24 @@ import {
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MERMAID_FONT_FAMILY, parseMermaidEditorHash } from '@/lib/mermaidBlock';
-import { withMermaidRenderGuard } from '@/lib/mermaidRenderer';
-import { MERMAID_EXPORT_BACKGROUND, mermaidThemeOptions, toMermaidTheme } from '@/lib/mermaidTheme';
+import {
+  describeLayout,
+  detectDiagramKind,
+  findLayoutOption,
+  LAYOUT_OPTIONS,
+  readLayout,
+  writeLayout,
+} from '@/lib/mermaidLayout';
+import { loadMermaid } from '@/lib/mermaidRenderer';
+import {
+  MERMAID_EXPORT_BACKGROUND,
+  mermaidInitOptions,
+  toMermaidTheme,
+  withDiagramStyle,
+} from '@/lib/mermaidTheme';
 import { downloadBlob, downloadDataUrl } from '@/util/browserUtils';
 
 const SAMPLE_CODES = {
@@ -416,6 +429,85 @@ const SAMPLE_CODES = {
     토큰갱신중 --> 비로그인 : 갱신 실패`,
     },
   ],
+  mindmap: [
+    {
+      name: '기술 스택',
+      code: `mindmap
+  root((웹 서비스))
+    프론트엔드
+      React
+      Next.js
+      TypeScript
+    백엔드
+      Spring Boot
+      REST API
+    데이터
+      PostgreSQL
+      Redis
+    운영
+      Docker
+      CI/CD
+      모니터링`,
+    },
+    {
+      name: '프로젝트 계획',
+      code: `mindmap
+  root((프로젝트))
+    기획
+      요구사항 정리
+      일정 산정
+    설계
+      화면 설계
+      데이터 모델
+    개발
+      기능 구현
+      코드 리뷰
+    검증
+      단위 테스트
+      통합 테스트
+    출시
+      배포
+      회고`,
+    },
+    {
+      name: '노드 모양',
+      code: `mindmap
+  root((노드 모양))
+    기본 모양
+    square[사각형]
+    rounded(둥근 사각형)
+    circle((원))
+    hexagon{{육각형}}
+    cloud)구름(
+    bang))폭발((`,
+    },
+    {
+      name: '한쪽 트리',
+      code: `---
+config:
+  layout: tidy-tree
+  tidyTree:
+    orientation: LR
+---
+mindmap
+  root((장애 대응))
+    감지
+      알림 수신
+        지표 임계값
+        오류 로그
+      영향 범위 확인
+    조치
+      원인 분석
+        최근 배포
+        외부 연동
+      복구
+        롤백
+        설정 변경
+    회고
+      기록 정리
+      재발 방지`,
+    },
+  ],
 };
 
 const SAMPLE_TYPES = [
@@ -425,6 +517,7 @@ const SAMPLE_TYPES = [
   { key: 'erDiagram', label: 'ER Diagram' },
   { key: 'blockDiagram', label: 'Block' },
   { key: 'stateDiagram', label: 'State' },
+  { key: 'mindmap', label: 'Mindmap' },
 ];
 
 // 화면 맞춤(fit) 시 캔버스 가장자리에 남길 여백(px)
@@ -477,6 +570,68 @@ const createExportSvg = (
   return { clone, width, height };
 };
 
+/** 코드에 적힌 레이아웃이 선택지에 없을 때 콤보박스가 쓰는 값. */
+const UNLISTED_LAYOUT = 'unlisted';
+
+interface LayoutControlProps {
+  readonly code: string;
+  readonly onCodeChange: (code: string) => void;
+}
+
+/**
+ * 레이아웃 콤보박스. 값을 따로 들지 않고 코드의 frontmatter 에서 읽고 쓴다 — 코드를 직접 고치거나
+ * 샘플을 바꿔도 따라가고, 코드를 글에 붙여도 고른 레이아웃이 유지된다.
+ * layout 을 따르지 않는 종류(sequence·block 등)에서는 그리지 않는다.
+ */
+function LayoutControl({ code, onCodeChange }: LayoutControlProps) {
+  const selectId = useId();
+  const kind = detectDiagramKind(code);
+  if (!kind) return null;
+
+  const [defaultOption] = LAYOUT_OPTIONS[kind];
+  const setting = readLayout(code);
+  const selected = findLayoutOption(kind, setting);
+  const options = LAYOUT_OPTIONS[kind].map(({ id, label }) => ({
+    value: id,
+    label: id === defaultOption.id ? `${label} · 기본` : label,
+  }));
+  if (!selected && setting) {
+    options.push({ value: UNLISTED_LAYOUT, label: `${describeLayout(setting)} (목록에 없음)` });
+  }
+
+  // 기본값은 코드에 적지 않는다 — 고르면 frontmatter 에서 레이아웃 설정을 지운다
+  const handleChange = (id: string) => {
+    const option = LAYOUT_OPTIONS[kind].find((candidate) => candidate.id === id);
+    if (!option) return;
+    const nextCode = writeLayout(code, option.id === defaultOption.id ? null : option);
+    if (nextCode === null) {
+      showToast(
+        '코드 맨 위 설정(---)의 형식 때문에 레이아웃을 바꿀 수 없습니다. 직접 수정해주세요.',
+        'warning',
+      );
+      return;
+    }
+    onCodeChange(nextCode);
+  };
+
+  return (
+    <div className="flex items-center gap-1.5 min-w-0">
+      <label htmlFor={selectId} className="text-xs text-dl-fg-muted flex-shrink-0">
+        레이아웃
+      </label>
+      <Select
+        id={selectId}
+        value={selected?.id ?? UNLISTED_LAYOUT}
+        onValueChange={handleChange}
+        placeholder="레이아웃"
+        size="xs"
+        options={options}
+        className="w-48 min-w-0"
+      />
+    </div>
+  );
+}
+
 export default function MermaidPage() {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -504,6 +659,7 @@ export default function MermaidPage() {
   const fullscreenPreviewRef = useRef<HTMLDivElement>(null);
   const mermaidRef = useRef<any>(null);
   const renderRequestIdRef = useRef(0);
+  const renderQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const pendingFitRef = useRef(false);
 
   const applyPreviewTransform = useCallback(
@@ -561,29 +717,22 @@ export default function MermaidPage() {
     if (sharedCode) setCode(sharedCode);
   }, []);
 
-  // 다이어그램 색은 mermaid 가 소유한다 — 테마를 따라가지 않으면 다크에서 글자가 배경에 묻힌다.
-  // 색·선 두께는 글 본문과 같은 정의(mermaidTheme)를 쓴다 — "새 탭에서 편집"으로 넘어와도 같은 그림이다.
-  // 이미 그려진 SVG 는 initialize 만으로 바뀌지 않으므로 아래 렌더 effect 가 diagramTheme 에도 반응한다.
+  // 여기서는 mermaid 를 불러오기만 한다 — 설정이 코드와 테마에 따라 달라져 렌더 직전에 initialize 한다.
   useEffect(() => {
     if (!isClient) return;
     const initMermaid = async () => {
       try {
-        const mermaid = (await import('mermaid')).default;
-        mermaidRef.current = mermaid;
-        mermaid.initialize({
-          startOnLoad: false,
-          ...mermaidThemeOptions(diagramTheme),
-          securityLevel: 'loose',
-          fontFamily: MERMAID_FONT_FAMILY,
-        });
+        mermaidRef.current = await loadMermaid();
         setIsMermaidReady(true);
       } catch (e: any) {
         setError('Mermaid 초기화에 실패했습니다.');
       }
     };
     initMermaid();
-  }, [isClient, diagramTheme]);
+  }, [isClient]);
 
+  // 다이어그램 색은 mermaid 가 소유한다 — 테마를 따라가지 않으면 다크에서 글자가 배경에 묻힌다.
+  // 색·선 두께·기본 레이아웃은 글 본문과 같은 정의(mermaidTheme)를 쓴다 — "새 탭에서 편집"으로 넘어와도 같은 그림이다.
   const renderDiagram = useCallback(
     async (container: HTMLDivElement | null) => {
       if (!mermaidRef.current || !container) return;
@@ -602,15 +751,25 @@ export default function MermaidPage() {
       }
 
       try {
-        await mermaidRef.current.parse(trimmedCode);
-        const id = `mermaid-${Date.now()}`;
-        // block 다이어그램이 <html> 직렬화에서 죽지 않도록 본문 렌더와 같은 가드를 씌운다.
-        // 임시 우회다 — 제거 조건은 mermaidRenderer.ts 의 TODO(mermaid-js/mermaid#5530) 참조.
-        const { svg } = await withMermaidRenderGuard<{ svg: string }>(() =>
-          mermaidRef.current.render(id, trimmedCode),
-        );
+        // mermaid 설정은 전역 싱글톤이라 initialize→parse→render 를 한 줄로 세워 설정이 섞이지 않게 한다.
+        // 차례가 왔을 때 이미 낡은 요청이면 그리지 않는다.
+        const task = renderQueueRef.current.then(async (): Promise<string | null> => {
+          if (requestId !== renderRequestIdRef.current) return null;
+          mermaidRef.current.initialize({
+            startOnLoad: false,
+            ...mermaidInitOptions(diagramTheme, trimmedCode),
+            securityLevel: 'loose',
+            fontFamily: MERMAID_FONT_FAMILY,
+          });
+          await mermaidRef.current.parse(trimmedCode);
+          const id = `mermaid-${Date.now()}`;
+          const { svg } = await mermaidRef.current.render(id, trimmedCode);
+          return withDiagramStyle(svg, id, diagramTheme);
+        });
+        renderQueueRef.current = task.catch(() => undefined);
+        const svg = await task;
 
-        if (requestId !== renderRequestIdRef.current || !container.isConnected) {
+        if (svg === null || requestId !== renderRequestIdRef.current || !container.isConnected) {
           return;
         }
 
@@ -639,7 +798,7 @@ export default function MermaidPage() {
         container.innerHTML = '';
       }
     },
-    [applyPreviewTransform, code, fitToCanvas],
+    [applyPreviewTransform, code, diagramTheme, fitToCanvas],
   );
 
   useEffect(() => {
@@ -986,7 +1145,8 @@ export default function MermaidPage() {
             {/* 헤더 */}
             <div className="flex justify-between items-center mb-2 flex-wrap gap-1">
               <p className="font-semibold hidden md:block">미리보기</p>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-wrap min-w-0">
+                <LayoutControl code={code} onCodeChange={setCode} />
                 <ZoomControls />
                 <Button
                   variant="ghost"
@@ -1022,7 +1182,7 @@ export default function MermaidPage() {
           <p className="text-sm font-semibold mb-1">Mermaid 문법 참고</p>
           <p className="text-sm text-dl-fg-muted">
             Mermaid는 텍스트 기반으로 다이어그램을 생성하는 도구입니다. Flowchart, Sequence Diagram,
-            Class Diagram, ER Diagram, Block Diagram, State Diagram 등 다양한 다이어그램을
+            Class Diagram, ER Diagram, Block Diagram, State Diagram, Mindmap 등 다양한 다이어그램을
             지원합니다. 자세한 문법은{' '}
             <a
               href="https://mermaid.js.org/syntax/flowchart.html"
@@ -1059,6 +1219,7 @@ export default function MermaidPage() {
                   <ZoomControls />
                   <div className="h-4 border-l" />
                 </div>
+                <LayoutControl code={code} onCodeChange={setCode} />
                 <DownloadControls />
               </div>
             </div>

@@ -79,7 +79,7 @@ export function wrapMermaidBlocks(doc: Document) {
  * 본문의 다이어그램 블록을 실제로 그리고 툴바 동작을 연결한다.
  *
  * - 다이어그램이 없는 글에서는 mermaid 를 불러오지 않는다(청크 요청 0).
- * - 테마가 바뀌면 숨겨 둔 원본으로 다시 그린다 — mermaid 는 색을 SVG 안 <style> 에 박아 넣어
+ * - 테마가 바뀌면 숨겨 둔 원본으로 다시 그린다 — mermaid 는 색을 SVG 속성에 값으로 써 넣어
  *   CSS 만으로는 바뀌지 않는다. 기존 SVG 는 새 SVG 가 준비될 때까지 둬서 깜빡이지 않는다.
  * - 폭이 바뀌면 다시 그리지 않고 표시 방식(fit/scroll)만 다시 고른다.
  */

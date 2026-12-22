@@ -30,7 +30,7 @@
  * 이 파일은 app/layout.tsx에서 ckeditor5.css 이후에 로드되므로,
  * 동일 specificity에서 cascade 순서로 우선한다.
  *
- * CKEditor 버전: 47.x
+ * CKEditor 버전: 49.x
  */
 
 /* Base: CKEditor 기본 font-family/size/color/line-height 오버라이드 */

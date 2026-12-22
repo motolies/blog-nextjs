@@ -24,7 +24,7 @@ export function toPascalCase(kebab: string): string {
 /**
  * PascalCase → kebab 역변환. 대문자는 항상 새 세그먼트를 열고, 숫자는 **직전 세그먼트가 글자로
  * 시작했을 때만** 새 세그먼트를 연다 — 그래야 `Grid2x2→grid-2x2`, `FolderGit2→folder-git-2`,
- * `Rotate3d→rotate-3d`, `Clock12→clock-12` 가 모두 맞는다. lucide 이름 1,950개 전부에 대해
+ * `Rotate3d→rotate-3d`, `Clock12→clock-12` 가 모두 맞는다. lucide 이름 2,524개 전부에 대해
  * 왕복이 검증돼 있다. 유일한 예외는 `arrow-down-0-1` 처럼 lucide 가 `arrow-down-01` 별칭을 함께
  * 둔 4쌍인데, 두 키가 같은 모듈이라 어느 쪽으로 풀려도 같은 아이콘이다.
  */

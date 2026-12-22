@@ -25,8 +25,7 @@ export type ParseNumberOptions = {
 };
 
 export type ParseNumberResult =
-  | { readonly ok: true; readonly value: number | null }
-  | { readonly ok: false };
+  { readonly ok: true; readonly value: number | null } | { readonly ok: false };
 
 /**
  * 타이핑 텍스트 → 확정값. 구분자(`,`·공백)는 허용해서 걷어낸다.

@@ -1,46 +1,57 @@
+import { defaultLayoutFor, detectDiagramKind, type MermaidLayout } from './mermaidLayout';
+
 /**
  * mermaid 다이어그램 테마 — 글 본문·크게 보기 모달(mermaidRenderer)과 /util/mermaid 에디터가
  * 함께 쓰는 단일 정의. 세 곳이 같은 그림을 그리도록 설정을 여기 한 곳에서만 만든다.
  *
  * mermaid 런타임을 import 하지 않는 순수 모듈이라 node 환경에서 단위 테스트한다.
  *
- * - 라이트: 내장 `default` 테마의 색을 그대로 쓰고 선 두께만 올린다.
- * - 다크: 내장 `dark` 가 아니라 `base` 위에 팔레트를 쌓는다. 내장 `dark` 는 색 계산 단계에서
- *   선·테두리를 내부 상수로 다시 덮어써 원하는 색이 나오지 않는다.
+ * - 라이트: 내장 `classic` 테마(12 까지의 `default`)의 색을 그대로 쓰고 선 두께만 올린다. 13 의 `default` 는
+ *   이름만 같은 새 테마라 색과 노드 크기가 다르다.
+ * - 다크: 내장 다크 테마가 아니라 `base` 위에 팔레트를 쌓는다. 값을 모두 이 파일이 정하기 위해서다.
  * - 레이아웃·모양·노드 폭 기본값은 mermaid 11 때의 값으로 고정한다(아래 CLASSIC_APPEARANCE 참조).
- * - themeCSS 는 mermaid 내부 클래스명(messageLine0, row-rect-odd, relationshipLine 등)에 기댄다.
- *   mermaid 버전을 올릴 때는 /util/mermaid 샘플 6종을 라이트·다크로 눈으로 확인할 것.
+ * - 보충 스타일은 mermaid 가 그린 요소의 클래스명(messageLine0, divider, labelBox 등)에 기댄다.
+ *   mermaid 버전을 올릴 때는 /util/mermaid 의 종류별 샘플을 라이트·다크로 눈으로 확인할 것.
  */
 
 /** 사이트 라이트/다크에 대응하는 다이어그램 테마 키. */
 export type MermaidTheme = 'default' | 'dark';
 
 /**
- * mermaid 12 가 바꾼 기본값을 11 때의 값으로 되돌리는 설정. 그대로 두면 이미 게시된 글의 다이어그램이
- * 다시 배치·채색되고, 이 파일의 팔레트·두께도 classic 모양에 맞춘 값이라 어긋난다.
+ * mermaid 12·13 이 바꾼 기본값을 11 때의 값으로 되돌리는 설정. 그대로 두면 이미 게시된 글의 다이어그램이
+ * 다시 배치되고, 이 파일의 팔레트·두께와도 어긋난다. 노드 모양·여백은 테마(classic·base)가 정한다.
  *
- * - layout·look: 12 의 기본은 ELK·neo 다.
- * - wrappingWidth: 12 는 라벨 줄바꿈 폭을 200 → 120 으로 줄였다.
- * - minNodeWidth: 12 가 새로 넣은 노드 최소 폭(기본 120)이다. 0 이면 라벨 폭만큼만 그린다.
+ * - layout: 13 에 내장된 계층형 엔진이다(옛 이름 dagre). 마인드맵은 전역 layout 이 있으면 자체 기본값(tree)
+ *   대신 그 값을 따르므로, mermaidInitOptions 가 소스를 보고 되돌린다.
+ * - curve: 13 은 직각으로 꺾이는 선(rounded)이 기본이다. basis 가 전의 곡선이다. ER 은 이 값을 읽지 않는다.
+ * - wrappingWidth: 12 부터 라벨 줄바꿈 폭이 200 → 120 으로 줄었다.
+ * - minNodeWidth: 12 부터 생긴 노드 최소 폭(기본 120)이다. 0 이면 라벨 폭만큼만 그린다.
+ * - output.cssVariables: 색을 CSS 변수가 아닌 값으로 쓴다. 테마가 바뀌면 다시 그리므로 변수가 필요 없고,
+ *   내려받은 SVG 를 여는 벡터 편집기는 변수를 풀지 못한다.
  */
 const CLASSIC_APPEARANCE = {
-  layout: 'dagre',
-  look: 'classic',
+  layout: 'layered',
+  curve: 'basis',
   flowchart: { wrappingWidth: 200, minNodeWidth: 0 },
   state: { wrappingWidth: 200, minNodeWidth: 0 },
+  output: { cssVariables: false },
 } as const;
 
 /** mermaid.initialize 에 펼쳐 넣는 모양 관련 설정 묶음. */
 export type MermaidThemeOptions = typeof CLASSIC_APPEARANCE & {
-  readonly theme: 'default' | 'base';
+  readonly theme: 'classic' | 'base';
   readonly themeVariables: Readonly<Record<string, string | number | boolean>>;
-  readonly themeCSS: string;
+};
+
+/** 소스 종류에 맞는 레이아웃까지 정해진 초기화 설정. */
+export type MermaidInitOptions = Omit<MermaidThemeOptions, 'layout'> & {
+  readonly layout: MermaidLayout;
 };
 
 /** 엣지·노드 테두리의 기본 두께(px). 본문 최소 배율 0.7 에서도 1px 이상으로 그려지는 값이다. */
 const STROKE_WIDTH = 2;
 
-/** 클러스터·activation 같은 보조 컨테이너와 ER 관계선의 두께(px). */
+/** 클러스터·activation 같은 보조 컨테이너의 두께(px). */
 const SECONDARY_STROKE_WIDTH = 1.5;
 
 // 값은 packages/ui/src/theme/blog-dark.css 의 Tier 1 토큰과 같아야 한다 — mermaidTheme.test.ts 가 강제한다.
@@ -66,11 +77,8 @@ export const MERMAID_DARK_TOKENS = {
   'red-ink': '#e88892',
 } as const;
 
-// token-exempt(3): 같은 이유 — 배경은 blog.css 의 gray-000, 클러스터 테두리는 mermaid default 테마의 값이다.
-const LIGHT_COLORS = {
-  background: '#ffffff',
-  clusterBorder: '#aaaa33',
-} as const;
+// token-exempt(1): 같은 이유 — 배경은 blog.css 의 gray-000 이다.
+const LIGHT_BACKGROUND = '#ffffff';
 
 const D = MERMAID_DARK_TOKENS;
 
@@ -79,7 +87,7 @@ const D = MERMAID_DARK_TOKENS;
  * 다이어그램 색은 이 배경을 전제로 골랐으므로, 내보낼 때도 같은 배경을 깔아야 대비가 유지된다.
  */
 export const MERMAID_EXPORT_BACKGROUND: Readonly<Record<MermaidTheme, string>> = {
-  default: LIGHT_COLORS.background,
+  default: LIGHT_BACKGROUND,
   dark: D['gray-000'],
 };
 
@@ -110,12 +118,12 @@ function buildDarkThemeVariables(): Record<string, string | number | boolean> {
   return {
     darkMode: true,
     strokeWidth: STROKE_WIDTH,
+    clusterStrokeWidth: SECONDARY_STROKE_WIDTH,
     background: D['gray-000'],
 
     // 노드
     primaryColor: D['brand-050'],
     mainBkg: D['brand-050'],
-    nodeBkg: D['brand-050'],
     primaryBorderColor: D['brand-500'],
     nodeBorder: D['brand-500'],
     primaryTextColor: D['gray-800'],
@@ -125,7 +133,6 @@ function buildDarkThemeVariables(): Record<string, string | number | boolean> {
     // 선·엣지 라벨
     lineColor: D['gray-700'],
     arrowheadColor: D['gray-700'],
-    defaultLinkColor: D['gray-700'],
     edgeLabelBackground: D['gray-300'],
 
     // 클러스터(subgraph)
@@ -165,20 +172,17 @@ function buildDarkThemeVariables(): Record<string, string | number | boolean> {
     classText: D['gray-800'],
     rowOdd: D['gray-100'],
     rowEven: D['gray-150'],
-    attributeBackgroundColorOdd: D['gray-100'],
-    attributeBackgroundColorEven: D['gray-150'],
+    // 0/N 마커 원 — 기본은 배경과 무관하게 흰색이다
+    erMarkerFill: D['gray-000'],
 
     // state
     stateBkg: D['brand-050'],
-    stateBorder: D['brand-500'],
     stateLabelColor: D['gray-800'],
     transitionColor: D['gray-700'],
     transitionLabelColor: D.black,
     compositeBackground: D['gray-200'],
     compositeTitleBackground: D['brand-050'],
-    compositeBorder: D['brand-500'],
     altBackground: D['gray-150'],
-    labelBackgroundColor: D['gray-300'],
 
     // 섹션 색·오류
     ...sectionFills,
@@ -188,46 +192,61 @@ function buildDarkThemeVariables(): Record<string, string | number | boolean> {
   };
 }
 
+/** 선택자 목록과 선언. 선택자는 SVG id 를 앞에 붙여 그 다이어그램에만 적용한다. */
+type StyleRule = readonly [selectors: readonly string[], declarations: string];
+
 /**
- * themeVariables.strokeWidth 가 닿지 않는 곳의 두께를 맞추는 보충 CSS.
- * strokeWidth 는 flowchart·class·state·sequence actor 에만 적용되고, sequence 메시지선·ER·block 은
- * mermaid 스타일시트에 두께가 고정값으로 박혀 있다. mermaid 가 이 CSS 를 SVG id 로 스코프해
- * 다이어그램 CSS 뒤에 붙이며, 작성자의 `style`·`classDef` 지시문은 계속 이긴다.
+ * themeVariables 로 바꿀 수 없는 두께·점선을 맞추는 보충 스타일. mermaid 13 은 themeCSS 를 받지 않고
+ * 모든 값을 SVG 속성으로 쓰므로 withDiagramStyle 이 SVG 안에 직접 넣는다(내보낸 파일에도 남는다).
  *
- * - ER 관계선은 마커(crow's foot)가 선 두께에 비례해 커지므로 보조 두께로 둔다.
- * - 점선은 두꺼워지면 기본 간격(2/2)이 실선처럼 뭉개져 간격을 넓힌다.
- * - ER 의 0/N 마커 원은 흰색이 하드코딩돼 있어 배경색으로 덮는다.
- * - block 은 `p` 글자색을 제목색으로 고정해 `style color:` 를 무시한다 — 상속으로 되살린다.
+ * CSS 는 SVG 속성을 항상 이긴다. 작성자가 `style`·`linkStyle` 로 정할 수 있는 요소는 건드리지 않고,
+ * 점선은 mermaid 기본 간격("2")일 때만 바꿔 작성자가 정한 간격을 남긴다.
+ *
+ * - sequence 메시지선·노트는 strokeWidth 를 따르지 않는다.
+ * - class·ER 구분선은 strokeWidth 를 따라 테두리만큼 두꺼워지므로 얇게 되돌린다.
+ * - 점선은 두꺼워지면 기본 간격이 실선처럼 뭉개져 간격을 넓힌다.
+ * - block 묶음 테두리는 20% 불투명도로 그려져 거의 보이지 않는다.
  */
-function buildThemeCss(background: string, clusterBorder: string): string {
-  const primary = `${STROKE_WIDTH}px`;
-  const secondary = `${SECONDARY_STROKE_WIDTH}px`;
-  return [
-    `.messageLine0, .messageLine1 { stroke-width: ${primary}; }`,
-    `.node rect, .node polygon, .node path, .node circle, .node ellipse { stroke-width: ${primary}; }`,
-    `.note, .statediagram-note rect, .statediagram-note path { stroke-width: ${primary}; }`,
-    '.divider path, .row-rect-odd path, .row-rect-even path { stroke-width: 1px; }',
-    `.cluster rect, .activation0, .activation1, .activation2, .labelBox { stroke-width: ${secondary}; }`,
-    `.node .cluster { stroke: ${clusterBorder}; stroke-width: ${secondary}; }`,
-    `.relationshipLine { stroke-width: ${secondary}; }`,
-    '.edge-pattern-dotted { stroke-dasharray: 2 4; }',
-    `.marker.zeroOrOne circle, .marker.zeroOrMore circle { fill: ${background}; }`,
-    '.node p { color: inherit; }',
-  ].join('\n');
+const DIAGRAM_STYLE: readonly StyleRule[] = [
+  [['.messageLine0', '.messageLine1', '.mermaid-sequence .note'], `stroke-width:${STROKE_WIDTH}px`],
+  [['path.divider'], 'stroke-width:1px'],
+  [
+    ['.activation0', '.activation1', '.activation2', '.labelBox'],
+    `stroke-width:${SECONDARY_STROKE_WIDTH}px`,
+  ],
+  [['.composite[stroke-opacity]'], `stroke-opacity:1;stroke-width:${SECONDARY_STROKE_WIDTH}px`],
+  [['.edge-pattern-dotted [stroke-dasharray="2"]'], 'stroke-dasharray:2 4'],
+];
+
+/** 다크에서만 더하는 규칙 — 마인드맵 노드 밑줄은 채움색을 반전한 색이라 다크에서 흰 줄로 튄다. */
+const DARK_DIAGRAM_STYLE: readonly StyleRule[] = [
+  [['.mindmap-node line[class^="node-line-"]'], 'stroke-width:0'],
+];
+
+/** 렌더된 SVG 문자열의 여는 태그 바로 뒤에 보충 스타일을 넣는다. id 는 렌더할 때 준 SVG id 다. */
+export function withDiagramStyle(svg: string, id: string, theme: MermaidTheme): string {
+  const rules = theme === 'dark' ? [...DIAGRAM_STYLE, ...DARK_DIAGRAM_STYLE] : DIAGRAM_STYLE;
+  const css = rules
+    .map(([selectors, declarations]) => {
+      const scoped = selectors.map((selector) =>
+        selector.startsWith('.mermaid-') ? `#${id}${selector}` : `#${id} ${selector}`,
+      );
+      return `${scoped.join(',')}{${declarations}}`;
+    })
+    .join('');
+  return svg.replace(/^\s*<svg\b[^>]*>/, (tag) => `${tag}<style>${css}</style>`);
 }
 
 const THEME_OPTIONS: Readonly<Record<MermaidTheme, MermaidThemeOptions>> = {
   default: {
-    theme: 'default',
+    theme: 'classic',
     ...CLASSIC_APPEARANCE,
-    themeVariables: { strokeWidth: STROKE_WIDTH },
-    themeCSS: buildThemeCss(LIGHT_COLORS.background, LIGHT_COLORS.clusterBorder),
+    themeVariables: { strokeWidth: STROKE_WIDTH, clusterStrokeWidth: SECONDARY_STROKE_WIDTH },
   },
   dark: {
     theme: 'base',
     ...CLASSIC_APPEARANCE,
     themeVariables: buildDarkThemeVariables(),
-    themeCSS: buildThemeCss(D['gray-000'], D['gray-600']),
   },
 };
 
@@ -236,7 +255,15 @@ export function toMermaidTheme(resolvedTheme: string | undefined): MermaidTheme 
   return resolvedTheme === 'dark' ? 'dark' : 'default';
 }
 
-/** 다이어그램 테마 키에 해당하는 mermaid 설정(theme·themeVariables·themeCSS)을 돌려준다. */
+/** 다이어그램 테마 키에 해당하는 mermaid 설정(theme·themeVariables·모양 기본값)을 돌려준다. */
 export function mermaidThemeOptions(theme: MermaidTheme): MermaidThemeOptions {
   return THEME_OPTIONS[theme];
+}
+
+/**
+ * 소스를 렌더하기 직전 mermaid.initialize 에 넣을 설정. 본문과 에디터가 함께 써서 같은 그림이 나온다.
+ * 레이아웃은 종류별 기본값이고, 소스의 frontmatter 에 지정된 layout 이 있으면 mermaid 가 그것을 우선한다.
+ */
+export function mermaidInitOptions(theme: MermaidTheme, source: string): MermaidInitOptions {
+  return { ...mermaidThemeOptions(theme), layout: defaultLayoutFor(detectDiagramKind(source)) };
 }

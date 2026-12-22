@@ -1,0 +1,30 @@
+diff --git a/build/cjs/chunks/cacheOrigin.js b/build/cjs/chunks/cacheOrigin.js
+index 27dd42a1c601db2c57bb4f5c0bfa43fe6f0b9fbd..e0a8f133c419a9d0b4f6f11117a0d7ce08315306 100644
+--- a/build/cjs/chunks/cacheOrigin.js
++++ b/build/cjs/chunks/cacheOrigin.js
+@@ -1456,8 +1456,9 @@ function merge(initialObj, mergeObj, levels = 2) {
+ /**
+ * Generate a random, valid trace ID.
+ */
++// 앞 8 hex = epoch 초(traceId 만으로 발생 시각 역산), 나머지 24 hex = uuid4 뒷부분(랜덤)
+ function generateTraceId() {
+-	return uuid4();
++	return Math.floor(safeDateNow() / 1e3).toString(16).padStart(8, "0") + uuid4().substring(8);
+ }
+ /**
+ * Generate a random, valid span ID.
+diff --git a/build/esm/chunks/cacheOrigin.js b/build/esm/chunks/cacheOrigin.js
+index a2b598cc7b57236bef566ae51f2275c4b6b42c1c..0b1a026f1030f95ac21ae3df3a762066c167bbce 100644
+--- a/build/esm/chunks/cacheOrigin.js
++++ b/build/esm/chunks/cacheOrigin.js
+@@ -1456,8 +1456,9 @@ function merge(initialObj, mergeObj, levels = 2) {
+ /**
+ * Generate a random, valid trace ID.
+ */
++// 앞 8 hex = epoch 초(traceId 만으로 발생 시각 역산), 나머지 24 hex = uuid4 뒷부분(랜덤)
+ function generateTraceId() {
+-	return uuid4();
++	return Math.floor(safeDateNow() / 1e3).toString(16).padStart(8, "0") + uuid4().substring(8);
+ }
+ /**
+ * Generate a random, valid span ID.

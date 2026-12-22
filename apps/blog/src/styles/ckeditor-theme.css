@@ -30,6 +30,23 @@
     --ck-color-base-active-focus: #4d9fdf;
     --ck-color-base-error: #f87171;
 
+    /* ── Base (v49 신설) ── 아래 컴포넌트 변수로 덮지 않은 UI 가 이 값에서 색을 파생한다.
+       비워 두면 다크에서도 라이트 기본값(밝은 hover·selected 배경)이 나온다. */
+    --ck-color-base-text-light: #8b93a1;
+    --ck-color-base-border-light: rgba(99, 109, 131, 0.2);
+    --ck-color-base-hover: rgba(255, 255, 255, 0.06);
+    --ck-color-base-hover-strong: rgba(255, 255, 255, 0.1);
+    --ck-color-base-selected: rgba(97, 175, 239, 0.15);
+    --ck-color-base-selected-hover: rgba(97, 175, 239, 0.22);
+    --ck-color-base-action-hover: #4d9fdf;
+    --ck-color-base-action-muted: rgba(97, 175, 239, 0.15);
+    --ck-color-base-action-disabled: rgba(97, 175, 239, 0.4);
+    --ck-color-base-focus-shadow: rgba(97, 175, 239, 0.3);
+    --ck-color-base-focus-shadow-faded: rgba(97, 175, 239, 0.12);
+    --ck-color-base-error-shadow: rgba(248, 113, 113, 0.2);
+    --ck-color-interactive-disabled-surface: rgba(40, 44, 52, 0.6);
+    --ck-color-text-placeholder: rgba(171, 178, 191, 0.5);
+
     /* ── Toolbar ── */
     --ck-color-toolbar-background: #1f232a;
     --ck-color-toolbar-border: rgba(99, 109, 131, 0.3);
@@ -103,12 +120,11 @@
 
     /* ── Shadows ── */
     --ck-color-shadow-drop: rgba(0, 0, 0, 0.45);
-    --ck-color-shadow-drop-active: rgba(0, 0, 0, 0.55);
     --ck-color-shadow-inner: rgba(0, 0, 0, 0.35);
 
     /* ── Image caption ── */
-    --ck-color-image-caption-background: rgba(40, 44, 52, 0.8);
-    --ck-color-image-caption-text: #abb2bf;
+    --ck-content-image-caption-background-color: rgba(40, 44, 52, 0.8);
+    --ck-content-image-caption-text-color: #abb2bf;
 
     /* ── Widget (image/table outlines, drag handle) ── */
     --ck-color-widget-blurred-border: rgba(99, 109, 131, 0.3);

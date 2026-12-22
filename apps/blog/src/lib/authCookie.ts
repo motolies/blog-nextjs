@@ -1,4 +1,4 @@
-import { parse, serialize } from 'cookie';
+import { parseCookie, stringifySetCookie } from 'cookie';
 import { type HeaderSource, readHeader } from './requestHeaders';
 
 export const FRONT_AUTH_COOKIE_NAME = 'hvy_access_token';
@@ -11,14 +11,16 @@ export function getAuthTokenFromRequest(source: HeaderSource): string | null {
     return null;
   }
 
-  const cookies = parse(rawCookie);
+  const cookies = parseCookie(rawCookie);
   return cookies[FRONT_AUTH_COOKIE_NAME] ?? null;
 }
 
 export function buildAuthCookie(token: string, options: { maxAge?: number } = {}): string {
   const { maxAge } = options;
 
-  return serialize(FRONT_AUTH_COOKIE_NAME, token, {
+  return stringifySetCookie({
+    name: FRONT_AUTH_COOKIE_NAME,
+    value: token,
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -28,7 +30,9 @@ export function buildAuthCookie(token: string, options: { maxAge?: number } = {}
 }
 
 export function clearAuthCookie(): string {
-  return serialize(FRONT_AUTH_COOKIE_NAME, '', {
+  return stringifySetCookie({
+    name: FRONT_AUTH_COOKIE_NAME,
+    value: '',
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',

@@ -7,6 +7,7 @@ import { LINK_ICON_NAMES } from './linkIcons';
 import {
   buildCatalog,
   CATEGORY_TITLE_KO,
+  excludeByName,
   type LucideMeta,
   normalizeQuery,
   searchCatalog,
@@ -55,10 +56,8 @@ describe('lucideMeta.json — 설치된 lucide-react 와의 동기', () => {
     expect([...meta.deprecated].sort()).toEqual(readDeprecatedFromDts());
   });
 
-  it('카테고리 한글 제목이 brands 를 뺀 모든 카테고리를 덮고, 남는 키도 없다', () => {
-    const slugs = Object.keys(meta.categories)
-      .filter((slug) => slug !== 'brands')
-      .sort();
+  it('카테고리 한글 제목이 모든 카테고리를 덮고, 남는 키도 없다', () => {
+    const slugs = Object.keys(meta.categories).sort();
     expect(Object.keys(CATEGORY_TITLE_KO).sort()).toEqual(slugs);
   });
 });
@@ -117,13 +116,21 @@ describe('buildCatalog', () => {
     for (const dead of meta.deprecated) expect(keys).not.toContain(dead);
   });
 
-  it('큐레이션 85개가 전부 카탈로그에 있다 — 큐레이션이 deprecated 를 품지 않는다', () => {
-    const names = new Set(catalog.entries.map((e) => e.name));
+  it('큐레이션 85개가 전부 카탈로그에 이름이나 별칭으로 있다 — 큐레이션이 deprecated 를 품지 않는다', () => {
+    const names = new Set(
+      catalog.entries.flatMap((e) => [e.name, ...e.aliases.map((alias) => toPascalCase(alias))]),
+    );
     for (const name of LINK_ICON_NAMES) expect(names.has(name), name).toBe(true);
   });
 
-  it('카테고리는 brands 를 빼고 한글 제목 가나다순이며 개수가 실제와 맞는다', () => {
-    expect(catalog.categories.map((c) => c.slug)).not.toContain('brands');
+  it('excludeByName 은 별칭으로 바뀐 큐레이션 이름까지 뺀다 — 피커에 같은 아이콘이 두 번 나오지 않는다', () => {
+    const curated = new Set(LINK_ICON_NAMES);
+    const rest = excludeByName(catalog.entries, curated);
+    expect(rest).toHaveLength(catalog.entries.length - LINK_ICON_NAMES.length);
+    expect(rest.map((e) => e.key)).not.toContain('triangle-exclamation-point');
+  });
+
+  it('카테고리는 한글 제목 가나다순이며 개수가 실제와 맞는다', () => {
     const titles = catalog.categories.map((c) => c.title);
     expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b, 'ko')));
     for (const category of catalog.categories) {

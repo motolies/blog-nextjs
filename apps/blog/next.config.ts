@@ -1,5 +1,6 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+import { isReleaseCreateFailure } from './src/lib/sentryUpload';
 
 // process.env.BLOG_URL_DEV ||= 'http://localhost:9090';
 process.env.BLOG_URL_DEV ||= 'https://api.hvy.kr';
@@ -45,7 +46,8 @@ const nextConfig: NextConfig = {
 /**
  * withSentryConfig — 빌드 시 소스맵 생성·업로드(debug-id 방식)와 release 주입을 담당한다.
  * SENTRY_AUTH_TOKEN 이 없으면 업로드만 스킵되므로 로컬 pnpm verify 는 그대로 통과한다.
- * 토큰이 있는데 업로드가 실패하면 빌드가 실패한다(errorHandler) — minified 스택만 남는 배포를 막는다.
+ * 토큰이 있는데 소스맵 업로드가 실패하면 빌드가 실패한다(errorHandler) — minified 스택만 남는 배포를 막는다.
+ * 릴리스 생성 실패만 예외로 경고하고 넘긴다 — 심볼화는 debug-id 로 하므로 릴리스 레코드가 없어도 된다.
  * 업로드 대상은 셀프호스트 GlitchTip — sentryUrl 로 지정한다 (Docker build ARG 로 재정의 가능).
  */
 export default withSentryConfig(nextConfig, {
@@ -68,7 +70,14 @@ export default withSentryConfig(nextConfig, {
   telemetry: false,
   // silent 여도 이 콜백은 호출된다 — 업로드 실패를 조용히 넘기지 않는다.
   // 토큰이 있는 빌드(CI)는 실패시켜 minified 스택만 남는 배포를 막고, 토큰 없는 로컬 빌드는 경고만 남긴다.
+  // 릴리스 생성 실패는 던지지 않아야 뒤이은 소스맵 업로드가 실행된다. amd64·arm64 빌드가 같은 VERSION 으로 릴리스를 만드는데,
+  // GlitchTip 6.1.3 미만은 이미 있는 version 의 생성 요청에 500 을 돌려준다.
+  // 이때 커밋 연결(setCommits)과 finalize 도 건너뛰지만, 먼저 릴리스를 만든 빌드가 처리하고 심볼화에는 쓰이지 않는다.
   errorHandler(err) {
+    if (isReleaseCreateFailure(err)) {
+      console.warn('[sentry] 릴리스 생성 실패 — 소스맵 업로드는 계속한다:', err.message);
+      return;
+    }
     console.warn('[sentry] 소스맵 업로드 오류:', err.message);
     if (process.env.SENTRY_AUTH_TOKEN) throw err;
   },
